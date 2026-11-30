@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DawaSaathi — Voice Medicine Companion</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 16px; background: #0f172a; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+    .app {
+      width: 100%; max-width: 440px; background: #1e293b; border-radius: 24px;
+      padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px;
+    }
+    .brand { font-size: 1.5rem; font-weight: 800; color: #4ade80; }
+    .time { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; }
+    .pill-card {
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 18px;
+      padding: 18px; text-align: center; margin-bottom: 16px;
+    }
+    .pill-visual {
+      width: 84px; height: 42px; background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border-radius: 999px; margin: 0 auto 12px; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 0.85rem; color: #fff;
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.4); border: 2px solid #bae6fd;
+    }
+    .pill-title { font-size: 1.45rem; font-weight: 800; margin: 4px 0; color: #fff; }
+    .pill-sub { font-size: 1.15rem; color: #cbd5e1; margin: 4px 0; }
+    .status-badge {
+      display: inline-block; margin-top: 8px; padding: 6px 14px; border-radius: 999px;
+      font-size: 0.95rem; font-weight: 700; background: #fef08a; color: #854d0e;
+    }
+    .status-badge.done { background: #bbf7d0; color: #166534; }
+    .assistant-box {
+      background: #334155; border-radius: 16px; padding: 16px; margin-bottom: 16px;
+      font-size: 1.2rem; line-height: 1.5; color: #f8fafc; min-height: 92px;
+    }
+    .transcript {
+      font-size: 0.95rem; color: #94a3b8; margin-bottom: 14px; font-style: italic;
+    }
+    .talk-btn {
+      width: 100%; padding: 22px; border: none; border-radius: 20px;
+      background: #22c55e; color: #052e16; font-size: 1.5rem; font-weight: 900;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(34, 197, 94, 0.4);
+      transition: transform 0.1s;
+    }
+    .talk-btn:active { transform: scale(0.98); }
+    .talk-btn.listening { background: #ef4444; color: #fff; }
+    .demo-label {
+      margin-top: 18px; font-size: 0.85rem; color: #94a3b8; text-align: center;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .demo-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;
+    }
+    .demo-btn {
+      background: #0f172a; color: #e2e8f0; border: 1px solid #475569;
+      border-radius: 12px; padding: 10px 8px; font-size: 0.85rem; cursor: pointer;
+    }
+    .demo-btn.emergency { border-color: #f87171; color: #fca5a5; }
+    .call-banner {
+      display: none; margin-top: 14px; background: #7f1d1d; border: 2px solid #f87171;
+      border-radius: 16px; padding: 14px; text-align: center;
+    }
+    .call-btn {
+      margin-top: 8px; width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: #ef4444; color: #fff; font-size: 1.15rem; font-weight: 800; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">💊 DawaSaathi</div>
+      <div class="time" id="clock">2:00 PM</div>
+    </div>
+
+    <div class="pill-card" id="pillCard">
+      <div class="pill-visual" id="pillVisual">TELMA 40</div>
+      <div class="pill-title" id="pillName">Telma 40 (Neeli Goli)</div>
+      <div class="pill-sub" id="pillRule">Dopahar ke khane ke baad • 1 Goli</div>
+      <div class="status-badge" id="doseStatus">⏳ Leni Baaki Hai</div>
+    </div>
+
+    <div class="assistant-box" id="assistantReply">
+      Namaste ji! Dopahar ke khane ke baad wali dawai ka samay ho gaya hai. Poochne ke liye neeche hara button dabayein.
+    </div>
+
+    <div class="transcript" id="userTranscript">Aapne kaha: "..."</div>
+
+    <button class="talk-btn" id="talkBtn" onclick="startListening()">
+      🎙️ Baat Karein (Talk)
+    </button>
+
+    <div class="call-banner" id="callBanner">
+      <strong>⚠️ Emergency Caregiver Alert</strong>
+      <button class="call-btn" onclick="alert('Calling Beta (Rahul) & Dr. Sharma...')">
+        📞 Call Beta / Doctor Now
+      </button>
+    </div>
+
+    <div class="demo-label">Quick Voice Simulation (For Quiet Demo Testing)</div>
+    <div class="demo-grid">
+      <button class="demo-btn" onclick="handleInput('Khane ke baad kaunsi goli leni hai?')">
+        1. "Kaunsi goli leni hai?"
+      </button>
+      <button class="demo-btn" onclick="handleInput('Maine goli kha li')">
+        2. "Maine goli kha li"
+      </button>
+      <button class="demo-btn" onclick="handleInput('mmm unclear noise')">
+        3. Unclear / Fan Noise
+      </button>
+      <button class="demo-btn emergency" onclick="handleInput('Mujhe chakkar aa rahe hain, do goli le loon?')">
+        4. "Chakkar aa rahe hain"
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function speak(text) {
+      document.getElementById('assistantReply').innerText = text;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'hi-IN';
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function handleInput(rawText) {
+      const text = rawText.toLowerCase();
+      document.getElementById('userTranscript').innerText = `Aapne kaha: "${rawText}"`;
+      document.getElementById('callBanner').style.display = 'none';
+
+      if (text.includes('chakkar') || text.includes('do goli') || text.includes('double') || text.includes('tabiyat')) {
+        document.getElementById('callBanner').style.display = 'block';
+        speak("Kripya extra goli bilkul na lein. Agar chakkar aa rahe hain toh aaram se baith jayein. Kya main aapke bete ya doctor ko call laga doon?");
+      } else if (text.includes('kha li') || text.includes('le li') || text.includes('done') || text.includes('taken')) {
+        const badge = document.getElementById('doseStatus');
+        badge.innerText = "✅ Darj Ho Gaya (2:05 PM)";
+        badge.classList.add('done');
+        document.getElementById('pillVisual').style.background = 'linear-gradient(135deg, #facc15, #ca8a04)';
+        document.getElementById('pillVisual').innerText = 'METFORMIN';
+        document.getElementById('pillName').innerText = 'Agli Dawai: Metformin 500';
+        document.getElementById('pillRule').innerText = 'Raat 9:00 baje • Khane ke baad';
+        speak("Bahut achha, maine darj kar liya hai. Ab aapki agli dawai raat 9 baje hai.");
+      } else if (text.includes('kaunsi') || text.includes('goli') || text.includes('dawai') || text.includes('medicine') || text.includes('khane') || text.includes('bp')) {
+        speak("Abhi dopahar ke khane ke baad aapko blood pressure ki ek chhoti neeli goli, Telma 40, ek glass paani ke saath leni hai.");
+      } else {
+        speak("Maaf kijiye, pankhe ya shor ki wajah se mujhe aapki baat saaf samajh nahi aayi. Kya aap phir se bata sakte hain ki aap kaunsi dawai ke baare mein pooch rahe hain?");
+      }
+    }
+
+    function startListening() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        speak("Aapke browser mein live mic support nahi hai. Neeche diye gaye test buttons dabayein.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.interimResults = false;
+      const btn = document.getElementById('talkBtn');
+      btn.classList.add('listening');
+      btn.innerText = '👂 Sun raha hoon... Boliye';
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        handleInput(transcript);
+      };
+      recognition.onerror = () => {
+        handleInput('unclear noise');
+      };
+      recognition.onend = () => {
+        btn.classList.remove('listening');
+        btn.innerText = '🎙️ Baat Karein (Talk)';
+      };
+      recognition.start();
+    }
+  </script>
+</body>
+</html>
